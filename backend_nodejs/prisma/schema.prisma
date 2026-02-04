@@ -1,0 +1,350 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model
+model User {
+  id              Int              @id @default(autoincrement())
+  username        String           @unique
+  email           String           @unique
+  password        String
+  firstName       String?
+  lastName        String?
+  phone           String?
+  avatar          String?
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("users")
+}
+
+// Stock List model - corresponds to FMP /stock-list endpoint
+model StockList {
+  symbol          String           @id
+  companyName     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  profile         StockProfile?    @relation("StockToProfile")
+  quote           StockQuote?      @relation("StockToQuote")
+  keyMetrics      StockKeyMetrics[]
+  incomeStatements StockIncomeStatement[] @relation("StockToIncomeStatement")
+  ratios          StockRatio[]     @relation("StockToRatio")
+
+  @@index([symbol])
+  @@map("stock_list")
+}
+
+// Stock Profile model - corresponds to FMP /profile endpoint
+model StockProfile {
+  symbol          String           @id
+  companyName     String?
+  ceo             String?
+  sector          String?
+  industry        String?
+  website         String?
+  description     String?
+  country         String?
+  fullTimeEmployees Int?
+  phone           String?
+  address         String?
+  city            String?
+  state           String?
+  zip             String?
+  ipoDate         DateTime?
+  isEtf           Boolean?
+  isActivelyTrading Boolean?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  stock           StockList        @relation("StockToProfile", fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@index([symbol])
+  @@index([sector])
+  @@index([industry])
+  @@map("stock_profiles")
+}
+
+// Stock Quote model - corresponds to FMP /quote endpoint
+model StockQuote {
+  symbol          String           @id
+  name            String?
+  price           Float?
+  changesPercentage Float?
+  change          Float?
+  dayLow          Float?
+  dayHigh         Float?
+  yearHigh        Float?
+  yearLow         Float?
+  marketCap       BigInt?
+  priceAvg50      Float?
+  priceAvg200     Float?
+  volume          BigInt?
+  avgVolume       BigInt?
+  exchange        String?
+  open            Float?
+  previousClose   Float?
+  eps             Float?
+  pe              Float?
+  earningsAnnouncement DateTime?
+  sharesOutstanding BigInt?
+  timestamp       BigInt?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  stock           StockList        @relation("StockToQuote", fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@index([symbol])
+  @@map("stock_quotes")
+}
+
+// Stock Income Statement model - corresponds to FMP /income-statement endpoint
+model StockIncomeStatement {
+  id              Int              @id @default(autoincrement())
+  symbol          String
+  date            DateTime
+  reportedCurrency String?
+  cik             String?
+  filingDate      DateTime?
+  acceptedDate    DateTime?
+  fiscalYear      String?
+  period          String?
+  revenue         BigInt?
+  costOfRevenue   BigInt?
+  grossProfit     BigInt?
+  researchAndDevelopmentExpenses BigInt?
+  generalAndAdministrativeExpenses BigInt?
+  sellingAndMarketingExpenses BigInt?
+  sellingGeneralAndAdministrativeExpenses BigInt?
+  otherExpenses   BigInt?
+  operatingExpenses BigInt?
+  costAndExpenses BigInt?
+  netInterestIncome BigInt?
+  interestIncome  BigInt?
+  interestExpense BigInt?
+  depreciationAndAmortization BigInt?
+  ebitda          BigInt?
+  ebit            BigInt?
+  nonOperatingIncomeExcludingInterest BigInt?
+  operatingIncome BigInt?
+  totalOtherIncomeExpensesNet BigInt?
+  incomeBeforeTax BigInt?
+  incomeTaxExpense BigInt?
+  netIncomeFromContinuingOperations BigInt?
+  netIncomeFromDiscontinuedOperations BigInt?
+  otherAdjustmentsToNetIncome BigInt?
+  netIncome       BigInt?
+  netIncomeDeductions BigInt?
+  bottomLineNetIncome BigInt?
+  eps             Float?
+  epsDiluted      Float?
+  weightedAverageShsOut BigInt?
+  weightedAverageShsOutDil BigInt?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  stock           StockList        @relation("StockToIncomeStatement", fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@unique([symbol, date, period])
+  @@index([symbol])
+  @@index([fiscalYear])
+  @@map("stock_income_statements")
+}
+
+// Stock Key Metrics model - corresponds to FMP /key-metrics endpoint
+model StockKeyMetrics {
+  id              Int              @id @default(autoincrement())
+  symbol          String
+  date            DateTime?
+  calendarYear    String?
+  period          String?
+  revenuePerShare Float?
+  netIncomePerShare Float?
+  operatingCashFlowPerShare Float?
+  freeCashFlowPerShare Float?
+  cashPerShare    Float?
+  bookValuePerShare Float?
+  tangibleBookValuePerShare Float?
+  shareholdersEquityPerShare Float?
+  interestDebtPerShare Float?
+  marketCap       BigInt?
+  enterpriseValue BigInt?
+  peRatio         Float?
+  priceToSalesRatio Float?
+  pocfratio       Float?
+  pfcfRatio       Float?
+  pbRatio         Float?
+  ptbRatio        Float?
+  evToSales       Float?
+  enterpriseValueOverEBITDA Float?
+  evToOperatingCashFlow Float?
+  evToFreeCashFlow Float?
+  earningsYield   Float?
+  freeCashFlowYield Float?
+  debtToEquity    Float?
+  debtToAssets    Float?
+  netDebtToEBITDA Float?
+  currentRatio    Float?
+  interestCoverage Float?
+  incomeQuality   Float?
+  dividendYield   Float?
+  payoutRatio     Float?
+  salesGeneralAndAdministrativeToRevenue Float?
+  researchAndDdevelopementToRevenue Float?
+  intangiblesToTotalAssets Float?
+  capexToOperatingCashFlow Float?
+  capexToRevenue  Float?
+  capexToDepreciation Float?
+  stockBasedCompensationToRevenue Float?
+  grahamNumber    Float?
+  roic            Float?
+  returnOnTangibleAssets Float?
+  grahamNetNet    Float?
+  workingCapital  BigInt?
+  tangibleAssetValue BigInt?
+  netCurrentAssetValue BigInt?
+  investedCapital BigInt?
+  averageReceivables BigInt?
+  averagePayables BigInt?
+  averageInventory BigInt?
+  daysSalesOutstanding Float?
+  daysPayablesOutstanding Float?
+  daysOfInventoryOnHand Float?
+  receivablesTurnover Float?
+  payablesTurnover Float?
+  inventoryTurnover Float?
+  roe             Float?
+  capexPerShare   Float?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  stock           StockList        @relation(fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@unique([symbol, date])
+  @@index([symbol])
+  @@map("stock_key_metrics")
+}
+
+// Stock Ratio model - financial ratios and metrics
+model StockRatio {
+  id              Int              @id @default(autoincrement())
+  symbol          String
+  date            DateTime
+  fiscalYear      String?
+  period          String?
+  reportedCurrency String?
+  
+  // Profitability Ratios
+  grossProfitMargin Float?
+  ebitMargin      Float?
+  ebitdaMargin    Float?
+  operatingProfitMargin Float?
+  pretaxProfitMargin Float?
+  continuousOperationsProfitMargin Float?
+  netProfitMargin Float?
+  bottomLineProfitMargin Float?
+  
+  // Efficiency Ratios
+  receivablesTurnover Float?
+  payablesTurnover Float?
+  inventoryTurnover Float?
+  fixedAssetTurnover Float?
+  assetTurnover   Float?
+  
+  // Liquidity Ratios
+  currentRatio    Float?
+  quickRatio      Float?
+  solvencyRatio   Float?
+  cashRatio       Float?
+  
+  // Valuation Ratios
+  priceToEarningsRatio Float?
+  priceToEarningsGrowthRatio Float?
+  forwardPriceToEarningsGrowthRatio Float?
+  priceToBookRatio Float?
+  priceToSalesRatio Float?
+  priceToFreeCashFlowRatio Float?
+  priceToOperatingCashFlowRatio Float?
+  
+  // Leverage/Solvency Ratios
+  debtToAssetsRatio Float?
+  debtToEquityRatio Float?
+  debtToCapitalRatio Float?
+  longTermDebtToCapitalRatio Float?
+  financialLeverageRatio Float?
+  
+  // Cash Flow Ratios
+  workingCapitalTurnoverRatio Float?
+  operatingCashFlowRatio Float?
+  operatingCashFlowSalesRatio Float?
+  freeCashFlowOperatingCashFlowRatio Float?
+  debtServiceCoverageRatio Float?
+  interestCoverageRatio Float?
+  shortTermOperatingCashFlowCoverageRatio Float?
+  operatingCashFlowCoverageRatio Float?
+  capitalExpenditureCoverageRatio Float?
+  dividendPaidAndCapexCoverageRatio Float?
+  
+  // Dividend Metrics
+  dividendPayoutRatio Float?
+  dividendYield   Float?
+  dividendYieldPercentage Float?
+  
+  // Per-Share Metrics
+  revenuePerShare Float?
+  netIncomePerShare Float?
+  interestDebtPerShare Float?
+  cashPerShare    Float?
+  bookValuePerShare Float?
+  tangibleBookValuePerShare Float?
+  shareholdersEquityPerShare Float?
+  operatingCashFlowPerShare Float?
+  capexPerShare   Float?
+  freeCashFlowPerShare Float?
+  
+  // Additional Ratios
+  netIncomePerEBT Float?
+  ebtPerEbit      Float?
+  priceToFairValue Float?
+  debtToMarketCap Float?
+  effectiveTaxRate Float?
+  enterpriseValueMultiple Float?
+  
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  // Relations
+  stock           StockList        @relation("StockToRatio", fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@unique([symbol, date, period])
+  @@index([symbol])
+  @@index([fiscalYear])
+  @@map("stock_ratios")
+}
+
+// Data Sync Log
+model DataSyncLog {
+  id              Int              @id @default(autoincrement())
+  dataType        String           // profile, financial, ratio, metrics, quote, etc
+  status          String           // pending, processing, completed, failed
+  totalRecords    Int              @default(0)
+  successRecords  Int              @default(0)
+  failedRecords   Int              @default(0)
+  errorMessage    String?
+  startedAt       DateTime         @default(now())
+  completedAt     DateTime?
+  duration        Int?             // milliseconds
+  
+  @@map("data_sync_logs")
+}
