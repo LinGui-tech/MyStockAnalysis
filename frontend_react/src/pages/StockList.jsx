@@ -20,60 +20,60 @@ const StockList = () => {
   // Debounce search input for better performance
   const debouncedSearchTerm = useDebounce(searchInputValue, DEBOUNCE_DELAY);
 
-  // Reset to page 1 when search term changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedSearchTerm]);
-
   // Fetch paginated stocks data using React Query
   const { data, isLoading, isError, error } = usePaginatedStocks(currentPage, debouncedSearchTerm, pageSize);
 
   const stocks = useMemo(() => data?.results ? formatStockData(data.results) : [], [data?.results]);
-  const total = useMemo(() => data?.total || 0, [data?.total]);
-  const totalPages = useMemo(() => data?.totalPages || 0, [data?.totalPages]);
-
-  const handleSearch = useCallback((value) => {
-    setSearchInputValue(value);
-  }, []);
-
-  const handleViewStock = useCallback((symbol) => {
-    navigate(`/stocks/${symbol}`);
-  }, [navigate]);
-
-  const handleJumpToPage = useCallback(() => {
-    const page = parseInt(jumpPage, 10);
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-      setJumpPage('');
-    }
-  }, [jumpPage, totalPages]);
-
-  const handlePageSizeChange = useCallback((newSize) => {
-    setPageSize(newSize);
-    setCurrentPage(1);
-  }, []);
-
-  const handleFirstPage = useCallback(() => setCurrentPage(1), []);
-  const handlePreviousPage = useCallback(() => setCurrentPage(p => Math.max(1, p - 1)), []);
-  const handleNextPage = useCallback(() => setCurrentPage(p => Math.min(totalPages, p + 1)), [totalPages]);
-  const handleLastPage = useCallback(() => setCurrentPage(totalPages), [totalPages]);
+  const total = data?.total || 0;
+  const totalPages = data?.totalPages || 0;
 
   const isPaginationDisabled = isLoading;
   const isFirstPage = currentPage === 1;
   const isLastPage = currentPage === totalPages;
   const isVirtualized = pageSize === 100;
 
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchTerm]);
+
+
+  const handleSearch = (value) => {
+    setSearchInputValue(value);
+  };
+
+  const handleViewStock = useCallback((symbol) => {
+    navigate(`/stocks/${symbol}`);
+  }, [navigate]);
+
+  const handlePageSizeChange = (newSize) => {
+    setPageSize(newSize);
+    setCurrentPage(1);
+  };
+
+  const handleJumpToPage = () => {
+    const page = parseInt(jumpPage, 10);
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+      setJumpPage('');
+    }
+  };
+  const handleFirstPage = () => setCurrentPage(1);
+  const handlePreviousPage = () => setCurrentPage(p => Math.max(1, p - 1));
+  const handleNextPage = () => setCurrentPage(p => Math.min(totalPages, p + 1));
+  const handleLastPage = () => setCurrentPage(totalPages);
+
   // Table header component (shared by both table and virtualized list)
   const TableHeader = () => (
     <thead>
       <tr className="bg-gray-800 border-b-2 border-yellow-400">
-        <th className="px-4 py-3 text-left font-semibold text-yellow-400 w-20">Symbol</th>
-        <th className="px-4 py-3 text-left font-semibold text-yellow-400 flex-1">Company Name</th>
-        <th className="px-4 py-3 text-right font-semibold text-yellow-400 w-24">Price</th>
-        <th className="px-4 py-3 text-right font-semibold text-yellow-400 w-24">Change</th>
-        <th className="px-4 py-3 text-right font-semibold text-yellow-400 w-20">Change%</th>
-        <th className="px-4 py-3 text-right font-semibold text-yellow-400 w-28">Volume</th>
-        <th className="px-4 py-3 text-center font-semibold text-yellow-400 w-16">Actions</th>
+        <th className="px-4 py-3 text-left font-semibold text-yellow-400" style={{ width: '140px', minWidth: '140px' }}>Symbol</th>
+        <th className="px-4 py-3 text-left font-semibold text-yellow-400" style={{ minWidth: '200px' }}>Company Name</th>
+        <th className="px-4 py-3 text-right font-semibold text-yellow-400" style={{ width: '100px', minWidth: '100px' }}>Price</th>
+        <th className="px-4 py-3 text-right font-semibold text-yellow-400" style={{ width: '100px', minWidth: '100px' }}>Change</th>
+        <th className="px-4 py-3 text-right font-semibold text-yellow-400" style={{ width: '100px', minWidth: '100px' }}>Change%</th>
+        <th className="px-4 py-3 text-right font-semibold text-yellow-400" style={{ width: '120px', minWidth: '120px' }}>Volume</th>
+        <th className="px-4 py-3 text-center font-semibold text-yellow-400" style={{ width: '80px', minWidth: '80px' }}>Actions</th>
       </tr>
     </thead>
   );

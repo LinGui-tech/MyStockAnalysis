@@ -118,6 +118,23 @@ export const getStockBySymbol = async (symbol) => {
  * Get stock statistics by sector
  */
 export const getStockStats = async () => {
+  // Get total count
+  const total = await prisma.stockList.count();
+
+  // Get gainers and losers count from stock_quotes
+  const gainers = await prisma.stockQuote.count({
+    where: {
+      change: { gt: 0 }
+    }
+  });
+
+  const losers = await prisma.stockQuote.count({
+    where: {
+      change: { lt: 0 }
+    }
+  });
+
+  // Get stats by sector
   const bySector = await prisma.stockProfile.groupBy({
     by: ['sector'],
     _count: { symbol: true },
@@ -129,10 +146,11 @@ export const getStockStats = async () => {
     }
   });
 
-  const total = await prisma.stockList.count();
-
   return {
     total,
+    gainers,
+    losers,
+    neutral: total - gainers - losers,
     bySector: bySector.map(item => ({
       sector: item.sector,
       count: item._count.symbol

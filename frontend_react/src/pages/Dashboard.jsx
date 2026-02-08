@@ -8,39 +8,43 @@ const Dashboard = () => {
   const { allStocks, loading, getStatistics, getRecentViewedStocks } = useStocks();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState({
-    statistics: { totalStocks: 0, gainers: 0, losers: 0 },
+    statistics: { totalStocks: null, gainers: null, losers: null },
     recentViewedStocks: []
   });
-  const [totalStocksFromBackend, setTotalStocksFromBackend] = useState(0);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   // Fetch statistics from backend
   useEffect(() => {
     const fetchStatistics = async () => {
+      setStatsLoading(true);
       try {
-        // First, get total count
-        const countResponse = await apiService.getStocks({ skip: 0, take: 1 });
-        const total = countResponse.data?.data?.total || 0;
-        console.log('Total stocks count:', total);
+        // Use optimized stats API - single request returns all statistics
+        const response = await apiService.getStockStats();
+        const stats = response.data?.data || response.data || {};
         
-        // Then fetch all stocks using the actual total count
-        const allStocksResponse = await apiService.getStocks({ skip: 0, take: total });
-        const allStocksData = allStocksResponse.data?.data?.results || [];
-        
-        const gainers = allStocksData.filter(stock => stock.change > 0).length;
-        const losers = allStocksData.filter(stock => stock.change < 0).length;
-        
-        console.log('Backend statistics - Total:', total, 'Gainers:', gainers, 'Losers:', losers);
+        console.log('Stock statistics from optimized API:', stats);
         
         setDashboardData(prev => ({
           ...prev,
           statistics: { 
-            totalStocks: total, 
-            gainers: gainers,
-            losers: losers
+            totalStocks: stats.total || 0, 
+            gainers: stats.gainers || 0,
+            losers: stats.losers || 0
           }
         }));
       } catch (error) {
         console.error('Failed to fetch statistics:', error);
+        // Fallback: show placeholder values
+        setDashboardData(prev => ({
+          ...prev,
+          statistics: { 
+            totalStocks: 0, 
+            gainers: 0,
+            losers: 0
+          }
+        }));
+      } finally {
+        setStatsLoading(false);
       }
     };
     
@@ -56,7 +60,7 @@ const Dashboard = () => {
     }));
   }, [allStocks, getStatistics, getRecentViewedStocks]);
 
-  const StatCard = ({ title, value, icon, color = 'blue' }) => {
+  const StatCard = ({ title, value, icon, color = 'blue', isLoading = false }) => {
     const colorMap = {
       blue: { border: 'border-yellow-400', text: 'text-yellow-400', bg: 'bg-gray-800' },
       green: { border: 'border-green-500', text: 'text-green-400', bg: 'bg-gray-800' },
@@ -69,7 +73,13 @@ const Dashboard = () => {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-gray-400 text-sm font-semibold">{title}</p>
-            <p className={`text-3xl font-bold ${colors.text} mt-2`}>{value}</p>
+            {isLoading ? (
+              <div className="mt-2 h-9 w-24 bg-gray-700 animate-pulse rounded"></div>
+            ) : (
+              <p className={`text-3xl font-bold ${colors.text} mt-2`}>
+                {value !== null ? value.toLocaleString() : '--'}
+              </p>
+            )}
           </div>
           <div className="text-4xl opacity-20">{icon}</div>
         </div>
@@ -101,18 +111,21 @@ const Dashboard = () => {
           value={dashboardData.statistics.totalStocks} 
           icon="📊"
           color="blue"
+          isLoading={statsLoading}
         />
         <StatCard 
           title="Gainers" 
           value={dashboardData.statistics.gainers} 
           icon="📈"
           color="green"
+          isLoading={statsLoading}
         />
         <StatCard 
           title="Losers" 
           value={dashboardData.statistics.losers} 
           icon="📉"
           color="red"
+          isLoading={statsLoading}
         />
       </div>
 

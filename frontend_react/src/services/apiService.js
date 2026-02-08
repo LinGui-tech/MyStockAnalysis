@@ -252,6 +252,13 @@ class ApiService {
       data: {}
     });
   }
+
+  // Bulk Data APIs
+  async getStockStats() {
+    return this.request(config.ENDPOINTS.BULK_DATA_STATS, {
+      includeAuth: false
+    });
+  }
 }
 
 const apiService = new ApiService();
